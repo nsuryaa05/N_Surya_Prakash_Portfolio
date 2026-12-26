@@ -1,8 +1,6 @@
 /**
  * Portfolio configuration & resume facts for Surya Prakash Nallabothula.
- * External profile URLs (LinkedIn, GitHub, LeetCode, Coursera Certificates)
- * were not embedded in the source resume PDF text; fill them in here
- * or configure temporarily via the in-page Profile Link Configurator.
+ * Verified URLs extracted directly from the uploaded resume PDF.
  */
 export const PROFILE_DATA = {
   fullName: 'Surya Prakash Nallabothula',
@@ -14,11 +12,11 @@ export const PROFILE_DATA = {
   summary:
     'MCA graduate with knowledge of Python, MySQL, HTML, CSS and JavaScript. Familiar with database concepts and web development. Improved technical skills through hands-on training and practical projects. Disciplined and patient, with the ability to work effectively in a team. Interested in learning new technologies and building applications that solve real-world problems.',
   links: {
-    linkedin: '',
-    github: '',
-    leetcode: '',
-    certRag: '',
-    certAz900: ''
+    linkedin: 'https://www.linkedin.com/in/n-surya-prakash-7b3b91376/',
+    github: 'https://github.com/nsuryaa05',
+    leetcode: 'https://leetcode.com/u/Suryaa_05/',
+    certRag: 'https://drive.google.com/file/d/1bhNoKi-vXRFTreQ6L2Yv9rM7CxNujMan/view?usp=sharing',
+    certAz900: 'https://drive.google.com/file/d/1IOsu5egeEbzK3a6tDNFQf_bGjLpIswdw/view?usp=sharing'
   },
   skills: [
     {

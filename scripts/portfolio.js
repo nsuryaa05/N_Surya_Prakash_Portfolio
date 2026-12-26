@@ -3,88 +3,26 @@ import {
   bindDialogHandlers,
   initTabs,
   initAccessibleForms,
-  showToast,
-  safeGetStorage,
-  safeSetStorage
+  showToast
 } from './core.js';
 import { PROFILE_DATA } from './profile-config.js';
 
-const STORAGE_LINKS_KEY = 'surya_portfolio_profile_links_v1';
-
 function getResolvedLinks() {
-  const saved = safeGetStorage(STORAGE_LINKS_KEY);
-  let parsed = {};
-  if (saved) {
-    try {
-      parsed = JSON.parse(saved) || {};
-    } catch {
-      parsed = {};
-    }
-  }
-  return { ...PROFILE_DATA.links, ...parsed };
+  return { ...PROFILE_DATA.links };
 }
 
 function initProfileLinks() {
-  const dialog = document.getElementById('profile-links-dialog');
-  const form = document.getElementById('profile-links-form');
-  const openBtn = document.getElementById('configure-links-btn');
-
-  const syncDomLinks = () => {
-    const links = getResolvedLinks();
-    document.querySelectorAll('[data-profile-link]').forEach((anchor) => {
-      const key = anchor.dataset.profileLink;
-      const url = links[key];
-      if (url && url.startsWith('http')) {
-        anchor.href = url;
-        anchor.target = '_blank';
-        anchor.rel = 'noopener noreferrer';
-        anchor.removeAttribute('data-unlinked');
-      } else {
-        anchor.href = '#profile-links';
-        anchor.removeAttribute('target');
-        anchor.setAttribute('data-unlinked', 'true');
-      }
-    });
-  };
-
-  const openConfigDialog = () => {
-    const links = getResolvedLinks();
-    form.elements.linkedin.value = links.linkedin || '';
-    form.elements.github.value = links.github || '';
-    form.elements.leetcode.value = links.leetcode || '';
-    form.elements.certRag.value = links.certRag || '';
-    form.elements.certAz900.value = links.certAz900 || '';
-    dialog.showModal();
-  };
-
-  document.addEventListener('click', (e) => {
-    const link = e.target.closest('[data-profile-link]');
-    if (!link) return;
-    if (link.dataset.unlinked === 'true') {
-      e.preventDefault();
-      openConfigDialog();
+  const links = getResolvedLinks();
+  document.querySelectorAll('[data-profile-link]').forEach((anchor) => {
+    const key = anchor.dataset.profileLink;
+    const url = links[key];
+    if (url && url.startsWith('http')) {
+      anchor.href = url;
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer';
+      anchor.removeAttribute('data-unlinked');
     }
   });
-
-  openBtn?.addEventListener('click', openConfigDialog);
-
-  form?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const payload = {
-      linkedin: form.elements.linkedin.value.trim(),
-      github: form.elements.github.value.trim(),
-      leetcode: form.elements.leetcode.value.trim(),
-      certRag: form.elements.certRag.value.trim(),
-      certAz900: form.elements.certAz900.value.trim()
-    };
-    safeSetStorage(STORAGE_LINKS_KEY, JSON.stringify(payload));
-    syncDomLinks();
-    renderCredentials();
-    dialog.close();
-    showToast('Profile and certification links updated.');
-  });
-
-  syncDomLinks();
 }
 
 function initCopyButtons() {
@@ -291,7 +229,7 @@ function renderCredentials() {
       .map((cert) => {
         const url = links[cert.id];
         const linkMarkup = url
-          ? `<a class="btn btn-sm" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Verify Certificate ↗</a>`
+          ? `<a class="btn btn-sm btn-primary" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Verify Certificate ↗</a>`
           : `<button class="btn btn-sm btn-ghost" type="button" data-profile-link="${escapeHtml(cert.id)}" data-unlinked="true">Add Certificate URL</button>`;
         return `
           <article class="credential-item">
@@ -393,11 +331,17 @@ function initResumeModal() {
   const body = document.getElementById('resume-dialog-body');
 
   const renderResumeContent = () => {
+    const links = getResolvedLinks();
     body.innerHTML = `
       <div style="display: grid; gap: 1rem; font-size: 0.92rem;">
         <header style="border-block-end: 2px solid var(--border-strong); padding-block-end: 0.75rem;">
           <h2 style="font-size: 1.4rem;">${escapeHtml(PROFILE_DATA.fullName)}</h2>
           <p style="color: var(--text-secondary);">${escapeHtml(PROFILE_DATA.email)} · ${escapeHtml(PROFILE_DATA.phone)}</p>
+          <p style="margin-block-start: 0.35rem; display: flex; flex-wrap: wrap; gap: 0.75rem;">
+            <a href="${escapeHtml(links.linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+            <a href="${escapeHtml(links.leetcode)}" target="_blank" rel="noopener noreferrer">LeetCode ↗</a>
+            <a href="${escapeHtml(links.github)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          </p>
         </header>
         <section>
           <h3 style="font-size: 1rem; color: var(--accent-ink);">Summary</h3>
@@ -415,14 +359,14 @@ function initResumeModal() {
         </section>
         <section>
           <h3 style="font-size: 1rem; color: var(--accent-ink);">Projects (MITRAZ Skills)</h3>
-          <p><strong>Toyota Fortuner AutoAssist - AI-Troubleshooting System</strong> (Oct 2026 - Nov 2026) — Python, Flask, MySQL, RAG (FAISS + BM25), Llama 3.3 70B (OpenRouter API), Bootstrap, OTP auth, RBAC.</p>
-          <p style="margin-block-start: 0.45rem;"><strong>ClaimFlow - Health Insurance Claims Management System</strong> (Sep 2026 - Oct 2026) — 4 role-based modules, eligibility &amp; document validation, settlement calculation, password hashing, RBAC, CSRF protection.</p>
+          <p><strong><a href="https://nsuryaa05.github.io/Toyota_Fortuner_AutoAssist_Demo/" target="_blank" rel="noopener noreferrer">Toyota Fortuner AutoAssist - AI-Troubleshooting System ↗</a></strong> (Oct 2026 - Nov 2026) — Python, Flask, MySQL, RAG (FAISS + BM25), Llama 3.3 70B (OpenRouter API), Bootstrap, OTP auth, RBAC.</p>
+          <p style="margin-block-start: 0.45rem;"><strong><a href="./projects/claimflow/index.html">ClaimFlow - Health Insurance Claims Management System ↗</a></strong> (Sep 2026 - Oct 2026) — 4 role-based modules, eligibility &amp; document validation, settlement calculation, password hashing, RBAC, CSRF protection.</p>
         </section>
         <section>
           <h3 style="font-size: 1rem; color: var(--accent-ink);">Certifications &amp; Education</h3>
           <ul>
-            <li>Retrieval Augmented Generation (RAG) - IBM (Coursera), Nov 2026</li>
-            <li>AZ-900 Azure Fundamentals Crash Course - Packt (Coursera), Sep 2026</li>
+            <li><a href="${escapeHtml(links.certRag)}" target="_blank" rel="noopener noreferrer">Retrieval Augmented Generation (RAG) - IBM (Coursera) ↗</a>, Nov 2026</li>
+            <li><a href="${escapeHtml(links.certAz900)}" target="_blank" rel="noopener noreferrer">AZ-900 Azure Fundamentals Crash Course - Packt (Coursera) ↗</a>, Sep 2026</li>
             <li>Master of Computer Applications (MCA) — Vikrama Simhapuri University (VSU), Nellore | 2026 | 79%</li>
             <li>Bachelor of Science (B.Sc. - MPCs) — Sai Sree Degree College (Dhone), Kurnool | 2023 | 70%</li>
           </ul>
@@ -437,6 +381,7 @@ function initResumeModal() {
   });
 
   printBtn?.addEventListener('click', () => {
+    const links = getResolvedLinks();
     const win = window.open('', '_blank', 'width=860,height=920');
     if (!win) {
       window.print();
@@ -454,11 +399,17 @@ function initResumeModal() {
           h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin: 16px 0 8px; }
           p, li { font-size: 13px; margin: 4px 0; }
           ul { margin: 4px 0 8px; padding-left: 18px; }
+          a { color: #0f172a; }
         </style>
       </head>
       <body>
         <h1>SURYA PRAKASH NALLABOTHULA</h1>
         <p>surya234boya@gmail.com | +91 6305530838</p>
+        <p>
+          <a href="${escapeHtml(links.linkedin)}">LinkedIn</a> |
+          <a href="${escapeHtml(links.leetcode)}">LeetCode</a> |
+          <a href="${escapeHtml(links.github)}">GitHub</a>
+        </p>
         <h2>Summary</h2>
         <p>${escapeHtml(PROFILE_DATA.summary)}</p>
         <h2>Skills</h2>
@@ -470,7 +421,7 @@ function initResumeModal() {
           <li><strong>Tools:</strong> Zoho CRM, Visual Studio Code (VS Code)</li>
         </ul>
         <h2>Projects</h2>
-        <p><strong>Toyota Fortuner AutoAssist - AI-Troubleshooting System | MITRAZ Skills</strong> (Oct 2026 - Nov 2026)</p>
+        <p><strong><a href="https://nsuryaa05.github.io/Toyota_Fortuner_AutoAssist_Demo/">Toyota Fortuner AutoAssist - AI-Troubleshooting System</a> | MITRAZ Skills</strong> (Oct 2026 - Nov 2026)</p>
         <ul>
           <li>Developed an AI-powered troubleshooting application using Python, Flask, MySQL and RAG to provide document-based solutions to technician queries.</li>
           <li>Implemented PDF processing, text chunking, vector embeddings, FAISS semantic search and BM25 keyword search for relevant information retrieval.</li>
@@ -486,8 +437,8 @@ function initResumeModal() {
         </ul>
         <h2>Certifications</h2>
         <ul>
-          <li>Retrieval Augmented Generation (RAG) - IBM (Coursera) — Nov 2026</li>
-          <li>AZ-900 Azure Fundamentals Crash Course - Packt (Coursera) — Sep 2026</li>
+          <li><a href="${escapeHtml(links.certRag)}">Retrieval Augmented Generation (RAG) - IBM (Coursera)</a> — Nov 2026</li>
+          <li><a href="${escapeHtml(links.certAz900)}">AZ-900 Azure Fundamentals Crash Course - Packt (Coursera)</a> — Sep 2026</li>
         </ul>
         <h2>Education</h2>
         <ul>
