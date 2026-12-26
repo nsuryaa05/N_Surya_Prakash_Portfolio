@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark';
+    } catch {}
+  </script>
+  <title>ClaimFlow | Live Health Insurance Claims Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+  <link rel="stylesheet" href="../../styles/theme.css">
+  <link rel="stylesheet" href="./claimflow.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to ClaimFlow workspace</a>
+
+  <div class="cf-shell">
+    <header class="cf-topbar">
+      <div class="cf-topbar-inner">
+        <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+          <a class="btn btn-sm" href="../../index.html">← Portfolio</a>
+          <div>
+            <h1 style="font-size: 1.15rem;">ClaimFlow — Health Insurance Claims Engine</h1>
+            <p style="font-size: 0.78rem; color: var(--text-secondary);">4-Role RBAC · Eligibility &amp; Document Verification · Settlement Math · SHA-256 + CSRF</p>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
+          <button id="open-cf-auth-btn" class="btn btn-sm" type="button">Sign-In (SHA-256)</button>
+          <button id="reset-cf-btn" class="btn btn-sm btn-ghost" type="button">Reset Simulation</button>
+          <button id="theme-toggle-btn" class="theme-toggle" type="button" aria-pressed="false">
+            <span data-theme-icon aria-hidden="true">☾</span>
+            <span data-theme-label>Switch Theme</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="cf-main">
+      <!-- Role Bar -->
+      <section class="rbac-bar" aria-label="Role-based access control session">
+        <div>
+          <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+            <span class="badge badge-success">● CSRF Token Active</span>
+            <strong id="cf-active-role-label">Policyholder Portal</strong>
+          </div>
+          <p id="cf-role-desc" style="font-size: 0.84rem; color: var(--text-secondary); margin-block-start: 0.25rem;"></p>
+        </div>
+
+        <div style="display: grid; gap: 0.35rem;">
+          <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Switch Active Module Role</span>
+          <div class="role-switcher" role="group" aria-label="ClaimFlow roles">
+            <button class="role-btn" type="button" data-cf-role="Policyholder" aria-pressed="true">Policyholder</button>
+            <button class="role-btn" type="button" data-cf-role="Hospital Desk" aria-pressed="false">Hospital Desk</button>
+            <button class="role-btn" type="button" data-cf-role="Claims Officer" aria-pressed="false">Claims Officer</button>
+            <button class="role-btn" type="button" data-cf-role="Administrator" aria-pressed="false">Administrator</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- KPIs -->
+      <section id="cf-kpis" class="cf-kpis" aria-label="Claims workflow metrics"></section>
+
+      <!-- Workspace Tabs -->
+      <div id="claimflow-tabs">
+        <div class="tablist" role="tablist" aria-label="ClaimFlow modules">
+          <button type="button" role="tab" id="cf-tab-claims" aria-selected="true" data-panel="cf-panel-claims">Claims Queue &amp; Workbench</button>
+          <button type="button" role="tab" id="cf-tab-submit" aria-selected="false" data-panel="cf-panel-submit">Submit / Resubmit Claim</button>
+          <button type="button" role="tab" id="cf-tab-policies" aria-selected="false" data-panel="cf-panel-policies">Policies &amp; Admin</button>
+          <button type="button" role="tab" id="cf-tab-security" aria-selected="false" data-panel="cf-panel-security">History, Notifications &amp; Security</button>
+        </div>
+
+        <!-- Panel 1: Claims Queue & Adjudication Workbench -->
+        <section id="cf-panel-claims" role="tabpanel" aria-labelledby="cf-tab-claims" style="margin-block-start: 1rem;">
+          <div class="cf-split">
+            <div class="cf-surface">
+              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;">
+                <div>
+                  <h2>Claims Lifecycle Queue</h2>
+                  <p style="font-size: 0.88rem; color: var(--text-secondary);">Select any claim to inspect eligibility rules, documents, settlement breakdown, and role actions.</p>
+                </div>
+                <select id="cf-status-filter" aria-label="Filter claims by status" style="min-block-size: 40px; padding: 0.35rem 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--bg-canvas);">
+                  <option value="ALL">All Statuses</option>
+                  <option value="Submitted">Submitted</option>
+                  <option value="Hospital Verified">Hospital Verified</option>
+                  <option value="Info Requested">Info Requested</option>
+                  <option value="Approved & Settled">Approved &amp; Settled</option>
+                  <option value="Rejected">Rejected</option>
+                </select>
+              </div>
+
+              <div tabindex="0" role="region" aria-labelledby="cf-claims-caption" class="table-wrapper stackable">
+                <table>
+                  <caption id="cf-claims-caption">Active Health Insurance Claims</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Claim ID</th>
+                      <th scope="col">Patient / Policy</th>
+                      <th scope="col">Billed (₹)</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Inspect</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cf-claims-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Selected Claim Detail Inspector -->
+            <aside id="cf-inspector" class="cf-surface" aria-live="polite"></aside>
+          </div>
+        </section>
+
+        <!-- Panel 2: Submit / Resubmit Claim -->
+        <section id="cf-panel-submit" role="tabpanel" aria-labelledby="cf-tab-submit" hidden="until-found" style="margin-block-start: 1rem;">
+          <div class="cf-surface">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+              <div>
+                <h2>Submit New Health Insurance Claim (Policyholder Module)</h2>
+                <p style="font-size: 0.88rem; color: var(--text-secondary);">Upload hospital documents and submit a claim with automatic CSRF validation and initial eligibility checks.</p>
+              </div>
+              <span class="badge badge-info">Protected by Per-Session CSRF Token</span>
+            </div>
+
+            <form id="cf-submit-form" class="cf-split" novalidate>
+              <div>
+                <div class="field">
+                  <label for="sub-policy">Select Active Policy</label>
+                  <select id="sub-policy" name="policyId" required></select>
+                </div>
+                <div class="field">
+                  <label for="sub-hospital">Hospital Name</label>
+                  <input id="sub-hospital" name="hospitalName" type="text" required value="KIMS Super Specialty Hospital, Nellore" data-error="sub-hosp-err">
+                  <div id="sub-hosp-err" class="error-msg">Hospital name is required.</div>
+                </div>
+                <div class="field">
+                  <label for="sub-diagnosis">Diagnosis / Procedure</label>
+                  <input id="sub-diagnosis" name="diagnosis" type="text" required value="Acute Appendicitis — Laparoscopic Appendectomy" data-error="sub-diag-err">
+                  <div id="sub-diag-err" class="error-msg">Diagnosis is required.</div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                  <div class="field">
+                    <label for="sub-billed">Total Billed (₹)</label>
+                    <input id="sub-billed" name="billedAmount" type="number" min="1000" max="1500000" value="112000" required>
+                  </div>
+                  <div class="field">
+                    <label for="sub-nonpay">Estimated Non-Payables (₹)</label>
+                    <input id="sub-nonpay" name="nonPayables" type="number" min="0" max="500000" value="8500" required>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <fieldset style="border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 1rem; margin-block-end: 1rem;">
+                  <legend style="font-weight: 700; padding-inline: 0.4rem;">Medical Document Uploads</legend>
+                  <div class="field">
+                    <label for="doc-discharge">Discharge Summary (PDF / Image)</label>
+                    <input id="doc-discharge" type="file" accept=".pdf,.png,.jpg,.jpeg">
+                    <span class="hint">Leave empty to test "missing document" workflow &amp; Info Request routing, or attach a file.</span>
+                  </div>
+                  <div class="field">
+                    <label for="doc-bill">Itemized Hospital Bill</label>
+                    <input id="doc-bill" type="file" accept=".pdf,.png,.jpg,.jpeg">
+                  </div>
+                  <div class="field" style="margin-block-end: 0;">
+                    <label for="doc-diag">Diagnostic / Lab Report</label>
+                    <input id="doc-diag" type="file" accept=".pdf,.png,.jpg,.jpeg">
+                  </div>
+                </fieldset>
+
+                <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+                  <button id="fill-sample-docs-btn" class="btn btn-sm" type="button">Attach Sample PDFs</button>
+                  <button class="btn btn-primary" type="submit">Submit Claim to Workflow</button>
+                </div>
+                <p id="sample-docs-status" style="font-size: 0.82rem; color: var(--teal-ink); margin-block-start: 0.55rem; font-weight: 600;"></p>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- Panel 3: Policies & Admin -->
+        <section id="cf-panel-policies" role="tabpanel" aria-labelledby="cf-tab-policies" hidden="until-found" style="margin-block-start: 1rem;">
+          <div class="cf-surface">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;">
+              <div>
+                <h2>Policy Management (Administrator Module)</h2>
+                <p style="font-size: 0.88rem; color: var(--text-secondary);">Switch to <strong>Administrator</strong> role to create policies, clear waiting periods, or suspend/reactivate coverage.</p>
+              </div>
+              <button id="open-new-policy-btn" class="btn btn-primary btn-sm" type="button">+ Issue New Policy</button>
+            </div>
+
+            <div tabindex="0" role="region" aria-labelledby="cf-policies-caption" class="table-wrapper stackable">
+              <table>
+                <caption id="cf-policies-caption">Health Insurance Policies</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Policy ID</th>
+                    <th scope="col">Policyholder</th>
+                    <th scope="col">Plan &amp; Terms</th>
+                    <th scope="col">Remaining / Sum Insured</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Admin Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="cf-policies-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel 4: History, Notifications & Security -->
+        <section id="cf-panel-security" role="tabpanel" aria-labelledby="cf-tab-security" hidden="until-found" style="margin-block-start: 1rem;">
+          <div class="cf-split">
+            <div class="cf-surface">
+              <h2>Role Notifications &amp; Audit Feed</h2>
+              <div id="cf-notifications-list" style="display: grid; gap: 0.65rem;"></div>
+            </div>
+
+            <div class="cf-surface">
+              <h2>Security Controls: SHA-256 &amp; CSRF Protection</h2>
+              <p style="font-size: 0.88rem; color: var(--text-secondary);">
+                Every state-changing claim action verifies the session CSRF token before mutating storage, and user passwords are verified against SHA-256 digests.
+              </p>
+
+              <div>
+                <strong style="font-size: 0.85rem;">Active Per-Session CSRF Token:</strong>
+                <div id="cf-csrf-display" class="security-code" style="margin-block-start: 0.35rem;"></div>
+              </div>
+
+              <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+                <button id="rotate-csrf-btn" class="btn btn-sm" type="button">Rotate CSRF Token</button>
+                <button id="test-bad-csrf-btn" class="btn btn-sm btn-ghost" type="button">Simulate Invalid CSRF Request</button>
+              </div>
+
+              <div>
+                <strong style="font-size: 0.85rem;">Last Password SHA-256 Hash Check:</strong>
+                <div id="cf-hash-display" class="security-code" style="margin-block-start: 0.35rem;">Click "Sign-In (SHA-256)" in the header to inspect live WebCrypto hashing.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p>ClaimFlow Health Insurance Simulator · Live Portfolio Project by Surya Prakash Nallabothula</p>
+        <a href="https://nsuryaa05.github.io/Toyota_Fortuner_AutoAssist_Demo/" target="_blank" rel="noopener noreferrer">Switch to Toyota Fortuner AutoAssist ↗</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- SHA-256 Auth Modal -->
+  <dialog id="cf-auth-dialog" closedby="any" aria-labelledby="cf-auth-title">
+    <div class="dialog-head">
+      <h1 id="cf-auth-title">RBAC Sign-In with SHA-256 Hashing</h1>
+      <form method="dialog">
+        <button class="btn btn-sm" value="close" aria-label="Close sign-in modal">Close</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <form id="cf-auth-form" novalidate>
+        <div class="field">
+          <label for="cf-auth-role">Role Portal</label>
+          <select id="cf-auth-role" name="role">
+            <option value="Policyholder">Policyholder (Ramesh Kulkarni)</option>
+            <option value="Hospital Desk">Hospital Desk (Apollo Billing)</option>
+            <option value="Claims Officer">Claims Officer (Senior Adjudicator)</option>
+            <option value="Administrator">Administrator (Policy &amp; Security Ops)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cf-auth-pass">Password (hashed via SubtleCrypto SHA-256)</label>
+          <input id="cf-auth-pass" name="password" type="password" value="ClaimFlow#2026" required autocomplete="current-password">
+        </div>
+        <button class="btn btn-primary" type="submit">Hash Password &amp; Authenticate</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Issue Policy Modal -->
+  <dialog id="cf-policy-dialog" closedby="any" aria-labelledby="cf-policy-modal-title">
+    <div class="dialog-head">
+      <h1 id="cf-policy-modal-title">Issue New Health Insurance Policy</h1>
+      <form method="dialog">
+        <button class="btn btn-sm" value="close" aria-label="Close new policy modal">Close</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <form id="cf-new-policy-form" novalidate>
+        <div class="field">
+          <label for="pol-holder">Policyholder Full Name</label>
+          <input id="pol-holder" name="holderName" type="text" required placeholder="Meera Krishnan">
+        </div>
+        <div class="field">
+          <label for="pol-plan">Plan Tier</label>
+          <select id="pol-plan" name="planName">
+            <option value="CareShield Platinum Family Floater">CareShield Platinum Family Floater</option>
+            <option value="VitalGuard Silver Individual">VitalGuard Silver Individual</option>
+          </select>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.65rem;">
+          <div class="field">
+            <label for="pol-sum">Sum Insured (₹)</label>
+            <input id="pol-sum" name="sumInsured" type="number" min="100000" max="5000000" value="750000" required>
+          </div>
+          <div class="field">
+            <label for="pol-ded">Deductible (₹)</label>
+            <input id="pol-ded" name="deductible" type="number" min="0" max="100000" value="10000" required>
+          </div>
+          <div class="field">
+            <label for="pol-copay">Co-Pay (%)</label>
+            <input id="pol-copay" name="coPayPct" type="number" min="0" max="50" value="10" required>
+          </div>
+        </div>
+        <button class="btn btn-primary" type="submit">Create Active Policy</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

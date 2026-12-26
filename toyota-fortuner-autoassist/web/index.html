@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Toyota Fortuner AutoAssist — Simple Python + RAG App</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <h1>Toyota Fortuner AutoAssist</h1>
+        <p class="subtitle">Simple Python + SQLite + Hybrid RAG (BM25 &amp; Semantic) Troubleshooting System</p>
+      </div>
+
+      <div class="row">
+        <span class="badge" id="role-badge">Role: Technician</span>
+        <button class="chip" type="button" data-role="Technician" aria-pressed="true">Technician</button>
+        <button class="chip" type="button" data-role="Workshop Manager" aria-pressed="false">Workshop Manager</button>
+        <button class="btn btn-sm" type="button" id="open-otp-btn">OTP Sign-In</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <!-- Section 1: Simple AI Troubleshooter -->
+    <section class="card" aria-labelledby="rag-heading">
+      <div class="row" style="justify-content: space-between;">
+        <div>
+          <h2 id="rag-heading">1. Ask AutoAssist (Hybrid RAG Troubleshooter)</h2>
+          <p class="subtitle">Type any Fortuner fault code or symptom to retrieve grounded manual steps.</p>
+        </div>
+        <span class="badge" id="rag-mode-badge">Python RAG Ready</span>
+      </div>
+
+      <div class="row" role="group" aria-label="Sample Fortuner queries">
+        <button class="chip" type="button" data-preset="P0087 fuel rail pressure low power above 2500 RPM">P0087 Low Fuel Rail</button>
+        <button class="chip" type="button" data-preset="P0299 turbo underboost sluggish acceleration">P0299 Turbo Boost</button>
+        <button class="chip" type="button" data-preset="P2463 DPF soot accumulation warning light">P2463 DPF Soot</button>
+        <button class="chip" type="button" data-preset="C1201 ABS VSC 4LO light with check engine">C1201 ABS / VSC</button>
+      </div>
+
+      <form id="rag-form" class="row" style="align-items: end;">
+        <div class="field" style="flex: 2 1 18rem;">
+          <label for="query-input">Symptom or Fault Code</label>
+          <input id="query-input" type="text" required value="P0087 fuel rail pressure low power above 2500 RPM" autocomplete="off">
+        </div>
+        <div class="field" style="flex: 1 1 14rem;">
+          <label for="vehicle-select">Vehicle (SQLite DB)</label>
+          <select id="vehicle-select"></select>
+        </div>
+        <button class="btn btn-primary" type="submit">Troubleshoot</button>
+      </form>
+
+      <div class="grid-2">
+        <div id="diagnosis-output" aria-live="polite"></div>
+        <div id="chunks-output" style="display: grid; gap: 0.65rem;"></div>
+      </div>
+    </section>
+
+    <!-- Section 2: Fault Code Lookup -->
+    <section class="card" aria-labelledby="dtc-heading">
+      <div class="row" style="justify-content: space-between;">
+        <div>
+          <h2 id="dtc-heading">2. Fault-Code Lookup</h2>
+          <p class="subtitle">Filter Toyota Fortuner OBD-II codes stored in SQLite.</p>
+        </div>
+        <search>
+          <input id="dtc-filter" type="search" placeholder="Filter code or symptom..." aria-label="Filter fault codes">
+        </search>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <caption>Fortuner Fault Codes</caption>
+          <thead>
+            <tr>
+              <th scope="col">Code</th>
+              <th scope="col">System</th>
+              <th scope="col">Issue &amp; Key Spec</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody id="dtc-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 3: Work Orders (SQLite Persisted) -->
+    <section class="card" aria-labelledby="wo-heading">
+      <div class="row" style="justify-content: space-between;">
+        <div>
+          <h2 id="wo-heading">3. Service Work Orders &amp; Repair Approvals</h2>
+          <p class="subtitle">Saved in local SQLite (<code>autoassist.db</code>). Managers can approve estimates; Technicians mark repairs completed.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <caption>Live SQLite Work Orders</caption>
+          <thead>
+            <tr>
+              <th scope="col">Order</th>
+              <th scope="col">Vehicle</th>
+              <th scope="col">Fault &amp; Scope</th>
+              <th scope="col">Est. (₹)</th>
+              <th scope="col">Status</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody id="wo-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Simple OTP Auth Dialog -->
+  <dialog id="otp-dialog" closedby="any" aria-labelledby="otp-title">
+    <form id="otp-form" style="display: grid; gap: 0.9rem;">
+      <div class="row" style="justify-content: space-between;">
+        <h2 id="otp-title" style="margin: 0; font-size: 1.1rem;">OTP Authentication</h2>
+        <button class="btn btn-sm" type="button" id="close-otp-btn">Close</button>
+      </div>
+
+      <div class="field">
+        <label for="otp-role">Account Role</label>
+        <select id="otp-role" name="role">
+          <option value="Technician">Arjun Rao — Technician</option>
+          <option value="Workshop Manager">Karthik Verma — Workshop Manager</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <button class="btn btn-sm" type="button" id="send-otp-btn">Generate 6-Digit OTP</button>
+        <span id="otp-hint" class="badge" hidden></span>
+      </div>
+
+      <div class="field">
+        <label for="otp-code">Enter 6-Digit OTP</label>
+        <input id="otp-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" required>
+      </div>
+
+      <button class="btn btn-primary" type="submit">Verify &amp; Switch Role</button>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
